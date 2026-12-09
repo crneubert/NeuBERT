@@ -1,0 +1,13 @@
+game,label,rule,rows,attempted,changed
+dota2,0,lookalike,5046,5046,3681
+dota2,0,none,10065,0,0
+dota2,0,punctuation,5121,5121,3887
+dota2,1,lookalike,1216,1216,1082
+dota2,1,none,2425,0,0
+dota2,1,punctuation,1248,1248,1124
+league,0,lookalike,2390,2390,1882
+league,0,none,4757,0,0
+league,0,punctuation,2407,2407,1961
+league,1,lookalike,240,240,234
+league,1,none,520,0,0
+league,1,punctuation,208,208,202

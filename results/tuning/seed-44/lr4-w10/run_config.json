@@ -1,0 +1,13 @@
+{
+  "model": "answerdotai/ModernBERT-base",
+  "revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+  "seed": 44,
+  "max_length": 128,
+  "batch_size": 16,
+  "learning_rate": 4e-05,
+  "warmup": 0.1,
+  "epochs": 4,
+  "selected_checkpoint": "results/tuning/seed-44/lr4-w10/checkpoints/checkpoint-4456",
+  "selection_macro_f1": 0.8915588274053258,
+  "training_seconds": 493.2732842890546
+}

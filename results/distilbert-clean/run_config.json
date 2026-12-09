@@ -1,0 +1,12 @@
+{
+  "model": "distilbert/distilbert-base-uncased",
+  "revision": "12040accade4e8a0f71eabdb258fecc2e7e948be",
+  "seed": 42,
+  "max_length": 128,
+  "batch_size": 16,
+  "learning_rate": 2e-05,
+  "epochs": 2,
+  "selected_checkpoint": "results/distilbert-clean/checkpoints/checkpoint-4456",
+  "selection_macro_f1": 0.8967054824349738,
+  "training_seconds": 96.59719113097526
+}
