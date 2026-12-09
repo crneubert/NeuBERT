@@ -29,6 +29,8 @@ def apply_spelling_rule(text: str, rule: str, rng: Random) -> str:
     candidates = []
     for match in WORD_PATTERN.finditer(text):
         word = match.group()
+        if word == 'SEPA' and text[match.start()-1:match.start()] == '[' and text[match.end():match.end()+1] == ']':
+            continue
         if len(word) < MIN_WORD_LENGTH or not word.isalpha() or word.casefold() in PROTECTED_WORDS:
             continue
         positions = [index for index, char in enumerate(word) if char.lower() in LOOKALIKES]
