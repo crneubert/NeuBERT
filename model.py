@@ -125,7 +125,18 @@ def train(architecture, augmented, smoke, seed=SEED, epochs=2, learning_rate=2e-
     (out / 'run_config.json').write_text(json.dumps({'model': checkpoint, 'revision': revision, 'seed': seed, 'max_length': 128, 'batch_size': 16, 'learning_rate': learning_rate, 'warmup': warmup, 'epochs': 1 if smoke else epochs, 'selected_checkpoint': trainer.state.best_model_checkpoint, 'selection_macro_f1': trainer.state.best_metric, 'training_seconds': elapsed}, indent=2))
 
 
+def saved_model_directories():
+    model_dirs = sorted(path for path in OUT.glob('*/best_model') if path.is_dir())
+    if not model_dirs:
+        raise SystemExit(
+            f'No saved models found under {OUT}/*/best_model. '
+            'Restore a checkpoint using PROJECT_HANDOFF.md or run the train command first.'
+        )
+    return model_dirs
+
+
 def evaluate(split):
+    model_dirs = saved_model_directories()
     import matplotlib.pyplot as plt
     from sklearn.calibration import calibration_curve
     frame = load(split)
@@ -133,7 +144,7 @@ def evaluate(split):
     for rule in ('lookalike', 'punctuation', 'spacing', 'swap'):
         conditions[rule] = alter(frame, rule)
     outputs = []
-    for model_dir in sorted(OUT.glob('*/best_model')):
+    for model_dir in model_dirs:
         tokenizer = AutoTokenizer.from_pretrained(model_dir)
         model = AutoModelForSequenceClassification.from_pretrained(model_dir)
         trainer = Trainer(model=model, args=TrainingArguments(output_dir=str(model_dir.parent / 'eval'), per_device_eval_batch_size=16, report_to='none'), data_collator=DataCollatorWithPadding(tokenizer, pad_to_multiple_of=8 if torch.cuda.is_available() else None))
@@ -183,10 +194,11 @@ def evaluate(split):
 
 
 def demo(text):
+    model_dirs = saved_model_directories()
     rng = random.Random(SEED)
     altered = apply_spelling_rule(text, 'lookalike', rng)
     print(f'Original: {text}\nAltered:  {altered}')
-    for model_dir in sorted(OUT.glob('*/best_model')):
+    for model_dir in model_dirs:
         tokenizer = AutoTokenizer.from_pretrained(model_dir)
         model = AutoModelForSequenceClassification.from_pretrained(model_dir).eval()
         inputs = tokenizer([text, altered], truncation=True, max_length=128, padding=True, return_tensors='pt')

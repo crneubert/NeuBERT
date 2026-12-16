@@ -1,59 +1,62 @@
 # NeuBERT project handoff
 
-CSC 5887 · Minh Ho-Hoang, Carson Neubert, and Visruth · December 2, 2026
+CSC 5887 · Minh Ho-Hoang, Carson Neubert, and Visruth · December 16, 2026
 
-We’re testing whether spelling augmentation helps DistilBERT detect toxic game chat when words are altered, while preserving performance on ordinary chat. Minh prepared the match-grouped splits and completed the baseline run on original messages. The next milestone is to train the augmented model under the same conditions. After both checkpoints are fixed, we can run the held-out comparison.
+The matched benchmark, ModernBERT tuning follow-up, and course presentation are complete. This handoff identifies the inputs and outputs to use for the final write-up. The [December 2 baseline handoff](https://github.com/crneubert/NeuBERT/blob/41ffcdd/PROJECT_HANDOFF.md) records the initial Colab work.
 
-## What is ready
+## Data used for the scored runs
 
-| Dataset | Train | Validation | Test | Match grouping |
+| Dataset | Train | Validation | Test | Match key |
 | --- | ---: | ---: | ---: | --- |
 | CONDA · Dota 2 | 25,121 | 5,383 | 5,383 | `matchId` |
 | L2DTnH · League of Legends | 10,522 | 2,266 | 2,267 | `chatlog_id` |
 | **Total** | **35,643** | **7,649** | **7,650** | |
 
-- [dataprep.ipynb](dataprep.ipynb) builds the six shared CSVs in `data/processed/` using seed 42. It splits each game independently at about 70/15/15, with zero match overlap. The CSVs preserve the original chat text, include both labels in every split, and use `message_id`, `match_id`, `game`, `text`, and `label`.
-- CONDA pools the labeled train and validation releases and maps explicit and implicit toxicity to 1 and action and other to 0. It excludes eight blank utterances and the unlabeled public test release. League uses the released binary labels and excludes 116 rows with no chatlog ID, including five blank messages. The two datasets use different annotation policies, so keep game-level results visible.
-- [baseline.ipynb](baseline.ipynb) combines the two training splits and the two validation splits. Only message text goes into the tokenizer. The baseline completed two epochs on a Colab Tesla T4 and selected epoch 2 (`checkpoint-4456`) by overall validation macro F1. The saved model and tokenizer reloaded successfully and produced toxicity probabilities. The [executed notebook](artifacts/baseline/baseline-executed.ipynb) contains the full run outputs.
+[Data prep at `41ffcdd`](https://github.com/crneubert/NeuBERT/tree/41ffcdd) created the seed-42 split in [data/processed](data/processed). [dataprep.ipynb](dataprep.ipynb) verifies match isolation and unique message IDs. Models pool the two games for training and receive only message text. Evaluation reports pooled and per-game scores.
 
-### Baseline validation results
+The input CSVs match the audited releases after accounting for checkout line endings. CONDA uses [release `3fb9067`](https://github.com/usydnlp/CONDA/tree/3fb90675f881079c85c1de1f25df1bf8d521194f/data), maps explicit and implicit toxicity to toxic, and uses a custom holdout from the two labeled source files. League uses the English message file from [release `66929d1`](https://github.com/irdin-pekaric/esorics26_toxicity/tree/66929d13e455d529f99feee2819374a60ecd6ad9/model_creation/1_dataset) and excludes ungroupable rows. The earlier CPU pilot used a separate split.
 
-These results are from original validation messages at the fixed 0.5 toxicity threshold. The test CSVs are reserved for the final comparison.
+## Run index
 
-| Game | Validation rows | Macro F1 | Toxic precision | Toxic recall | False-positive rate |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Overall | 7,649 | 0.9002 | 86.56% | 80.08% | 2.44% |
-| Dota 2 | 5,383 | 0.9130 | 89.04% | 82.92% | 2.47% |
-| League | 2,266 | 0.8324 | 73.51% | 65.70% | 2.38% |
+The original Colab T4 DistilBERT baseline selected epoch 2 at validation macro F1 0.9002. Its [executed notebook](artifacts/baseline/baseline-executed.ipynb) preserves the settings and outputs. The main comparison used a fresh original-only DistilBERT run.
 
-## Get set up
+The four matched runs used seed 42, 128 tokens, batch size 16, AdamW at `2e-5`, and two epochs on an NVIDIA L40. Each selected its checkpoint by overall clean validation macro F1 at threshold 0.50. [Training and evaluation code at `e803a07`](https://github.com/crneubert/NeuBERT/blob/e803a07/model.py) · [Environment](results/environment.txt)
 
-1. Get the current notebooks and processed CSVs from Minh. To regenerate the CSVs, run `dataprep.ipynb` from the repo root with the original dataset files in `data/`.
-2. Get `neubert-baseline.zip` from Minh and extract it. The bundle should contain `best_model/` with the model and tokenizer, `run_config.json`, and `validation_metrics.csv`. Use `best_model/` when a task needs the trained baseline.
-3. For GPU training, use a Colab GPU kernel with the processed CSVs available. Reuse the configuration cell in `baseline.ipynb`. Run a smoke test first, then start the full run. Save each run’s artifacts outside the temporary Colab runtime.
+| Run ID | Pair | Training input | Selected checkpoint | Config and validation output |
+| --- | --- | --- | --- | --- |
+| `distilbert-clean` | DistilBERT | Original | `checkpoint-4456` | [Config](results/distilbert-clean/run_config.json) · [Metrics](results/distilbert-clean/validation_metrics.csv) |
+| `distilbert-augmented` | DistilBERT | Augmented | `checkpoint-4456` | [Config](results/distilbert-augmented/run_config.json) · [Metrics](results/distilbert-augmented/validation_metrics.csv) · [Edit counts](results/distilbert-augmented/augmentation_counts.csv) |
+| `modernbert-clean` | ModernBERT | Original | `checkpoint-4456` | [Config](results/modernbert-clean/run_config.json) · [Metrics](results/modernbert-clean/validation_metrics.csv) |
+| `modernbert-augmented` | ModernBERT | Augmented | `checkpoint-4456` | [Config](results/modernbert-augmented/run_config.json) · [Metrics](results/modernbert-augmented/validation_metrics.csv) · [Edit counts](results/modernbert-augmented/augmentation_counts.csv) |
 
-## Remaining work
+The edit procedure attempted augmentation on 17,876 of 35,643 training messages (50.2%) and changed 14,053 (39.4%). All four models saw the same clean and seed-42 stress inputs at evaluation. The [README commands](README.md#reproduce-the-experiments) reproduce the shared training and scoring procedure.
 
-### Implement spelling augmentation and train the second model
+| Evaluation | Artifact |
+| --- | --- |
+| Main test set, all rows and visibly changed rows | [Metrics](results/test_metrics.csv) · [Augmented minus original](results/test_augmentation_deltas.csv) · [Clean reliability plot](results/test_calibration.png) |
+| Main validation set | [Metrics](results/val_metrics.csv) · [Augmented minus original](results/val_augmentation_deltas.csv) · [Clean reliability plot](results/val_calibration.png) |
+| Twelve clean ModernBERT validation runs | [Sweep command](sweep.sh) · [Selected epochs and scores](results/tuning/sweep_summary.csv) · [Per-run configs and learning curves](results/tuning/) |
+| Selected ModernBERT recipe on the already inspected test set | [Exploratory metrics](results/tuning/evaluation/test_metrics.csv) · [Clean reliability plot](results/tuning/evaluation/test_calibration.png) |
 
-This work can start immediately. Put the spelling rules in a reusable Python module and use them in an augmented training notebook.
+The run IDs for the sweep use `seed-<seed>/<recipe>` in `results/tuning/`. The selected recipe was `lr2-w10` for seeds 42, 43, and 44. The sweep trains on original text and selects by validation. Its follow-up uses the same test set as the four-model benchmark.
 
-1. Use a dedicated seeded random generator and a 50% chance of attempting augmentation on each training message, independently of its label. Alter at most one eligible alphabetic word of three or more letters. This includes three-letter acronyms such as `kys`. Protect negations such as `not` and `never`, and keep the original message when the selected rule has no eligible word.
-2. Start with character substitutions such as `trash` → `tr4sh` and inserted punctuation such as `t.r.a.s.h.`. Reserve spacing changes and adjacent-letter typos for the robustness evaluation. Review examples from both labels for readability and meaning. Save attempted and actual change counts by game, label, and rule.
-3. Build the augmented training input from a copy of the shared training rows. Replace selected text and keep one input per source row with its original message ID and label. Use the original validation texts. Initialize from the same pinned pretrained `distilbert/distilbert-base-uncased` revision as the baseline and use seed 42, 128 max tokens, batch size 16, learning rate `2e-5`, AdamW, and two epochs. Keep the same split membership and scheduled optimizer steps.
-4. Select the augmented checkpoint by overall validation macro F1 at the same 0.5 threshold. Save the model and tokenizer, run configuration, validation metrics, training time, and augmentation counts. Verify that the saved checkpoint reloads.
+## Checkpoint handoff
 
-### Build the evaluation in parallel
+The aggregate files and configs are versioned. The exact evaluated weights, per-message predictions, and error exports require a separate archive. A verified team archive location for the evaluated weights is pending. If the archive is available, restore each model and its matching tokenizer together:
 
-Build and smoke-test the evaluation code with validation or toy examples while training is underway. Run it on the test CSVs once both checkpoints and evaluation rules are fixed.
+```text
+results/
+  distilbert-clean/best_model/
+  distilbert-augmented/best_model/
+  modernbert-clean/best_model/
+  modernbert-augmented/best_model/
+```
 
-- Score both models on exactly the same clean messages and the same fixed altered versions. Use a recorded seed and retain each row’s message ID, game, label, alteration type, and whether the alteration changed its text.
-- Report clean results, training-style alterations, and held-out spelling alterations. Show overall and per-game macro F1, toxic precision and recall, and false-positive rate. Report inference time under the same hardware and batch settings, plus alteration coverage and scores on the changed examples alone.
-- Compare augmented minus baseline results and review false positives and false negatives. Check whether League’s lower baseline toxic recall persists and whether any robustness gains come with more false positives on clean chat. Describe the altered texts as controlled stress tests.
-- For the calibration analysis in the proposal, report Brier scores and reliability plots. Fit any temperature scaling or threshold adjustment on a reserved portion of validation after checkpoint selection, and keep the primary 0.5-threshold comparison visible.
+The two DistilBERT directories are enough for the main demo. Restore all four for the original head-to-head evaluation. A fresh training run can regenerate checkpoints under these paths. Identify them as regenerated unless their hashes match the original artifacts. Preserve the checkpoint checksums, run configs, and archive location together when handing off the weights.
 
-### Finish the report and demo
+## Notes for using the saved results
 
-Start the methods section and demo layout now using the completed baseline. After evaluation, add the side-by-side results, error examples, and limitations. Build a small chat demo showing both models’ scores for the same original and altered inputs. Present the scores as uncertain predictions.
-
-The final handoff should include both checkpoints and configs, reproducible data prep and training notebooks, reusable spelling rules, evaluation code and results, the report, and the demo. Prioritize the two DistilBERT runs and their controlled comparison before adding extra models or seeds.
+- The augmentation comparison uses one training seed. The three-seed ModernBERT sweep varies the training seed for original-only models.
+- Game-level score changes differ. The changed-only DistilBERT test delta for League letter swaps is negative even though the pooled test delta is positive. Exact repeated training text occurs in 28.4% of the test set. The existing duplicate analysis covers the original-only architecture comparison.
+- The calibration artifacts describe raw probabilities. The fixed decision threshold is 0.50. Temperature scaling is future work.
+- In `model.py`, the recorded `inference_seconds` field times tokenization and the prediction loop together. Treat the L40 timings as measurements of that code path for this run.
